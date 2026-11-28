@@ -182,11 +182,11 @@ export default function Fotos() {
               <p>{texto}</p>
             </section>
             <div className={s.note}><b>Antes de empezar</b><ul><li>Luz de día, sin flash.</li><li>Una sola mascota en cada foto.</li><li>Fotos de este mes, no de cuando era cachorro.</li></ul></div>
-            {pendientes.length > 0 && (
-              <button className={cx(s.btn, s.sec)} type="button" onClick={() => setCaptura("escaneo")}>
-                {pendientes.length === obligatorias.length ? "Usar escaneo guiado" : "Escanear las que faltan"}
-              </button>
-            )}
+            <button className={cx(s.btn, s.sec)} type="button" onClick={() => setCaptura("escaneo")}>
+              {pendientes.length === 0
+                ? "Volver a tomarlas con escaneo guiado"
+                : pendientes.length === obligatorias.length ? "Usar escaneo guiado" : "Escanear las que faltan"}
+            </button>
             <h3 className={s.sectionH}>Obligatorias</h3>
             <div className={s.shots}>{TOMAS.filter((t) => t.tipo !== "marcas").map((t) => <TarjetaToma key={t.tipo} {...props(t, true)} />)}</div>
             <h3 className={s.sectionH}>Opcional</h3>
