@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FOTOS_OBLIGATORIAS, type TipoFoto } from "@/lib/contratos";
+import Escaneo from "@/components/comun/Escaneo";
 import { analizarFoto, type Analisis } from "@/components/propietario/analizarFoto";
 import { modo, obtenerMascota, quitarFoto, subirFoto, type MascotaVista } from "@/components/propietario/datos";
 import { ICONO_TOMA } from "@/components/propietario/iconos";
@@ -73,6 +74,8 @@ export default function Fotos() {
   const [carga, recargar] = useCarga(`fotos-${id}`, () => obtenerMascota(id));
   const [borradores, setBorradores] = useState<Partial<Record<TipoFoto, Borrador>>>({});
   const setB = (t: TipoFoto, b: Borrador) => setBorradores((x) => ({ ...x, [t]: b }));
+  // null: aún no elige; se decide por si ya tiene fotos. "escaneo": cámara guiada. "lista": subida de siempre.
+  const [captura, setCaptura] = useState<null | "escaneo" | "lista">(null);
 
   // Mientras haya fotos en proceso, se consulta su estado cada 8 segundos.
   const enProceso = carga.estado === "ok" && carga.datos.fotos.some((f) => f.estado === "pendiente" || f.estado === "procesando");
@@ -121,6 +124,50 @@ export default function Fotos() {
           usarIgual: () => { const a = borradores[t.tipo]?.analisis; if (a) subir(m, t.tipo, a); },
           quitar: () => quitar(m, t.tipo),
         });
+
+        const obligatorias = TOMAS.filter((t) => t.tipo !== "marcas");
+        const pendientes = obligatorias.filter((t) => !valida(t.tipo));
+        const pasos = (pendientes.length ? pendientes : obligatorias).map((t) => ({ clave: t.tipo, titulo: t.t, ayuda: t.d }));
+        const vista = captura ?? (m.fotos.length ? "lista" : "elegir");
+
+        if (vista === "escaneo") return (
+          <Escaneo
+            titulo={`Escaneo de ${m.nombre}`}
+            pasos={pasos}
+            onToma={(clave, archivo) => elegir(m, clave as TipoFoto, archivo)}
+            onCerrar={() => { setCaptura("lista"); recargar(); }}
+          />
+        );
+
+        if (vista === "elegir") return (
+          <main className={s.screen}>
+            <p className={s.muted}>Paso 4 de 4: fotos para reconocimiento.</p>
+            <p className={s.lead}>Son cuatro fotos: la cara de frente, los dos perfiles y el cuerpo entero. Con ellas comparamos a {m.nombre} con las mascotas que otras personas encuentran.</p>
+            <h3 className={s.sectionH}>¿Cómo quieres tomarlas?</h3>
+            <article className={s.shot}>
+              <div className={s.shotHead}>
+                <div className={s.shotIc}>{ICONO_TOMA.frente}</div>
+                <div>
+                  <div className={s.shotTitle}>Escaneo guiado <span className={cx(s.chip, s.ok)}>Recomendado</span></div>
+                  <p className={s.muted}>La cámara te va guiando toma por toma y dispara sola cuando {m.nombre} está quieto dentro del marco. Dura alrededor de un minuto.</p>
+                </div>
+              </div>
+              <button className={s.btn} type="button" onClick={() => setCaptura("escaneo")}>Empezar escaneo</button>
+            </article>
+            <article className={s.shot}>
+              <div className={s.shotHead}>
+                <div className={s.shotIc}>{ICONO_TOMA.cuerpo}</div>
+                <div>
+                  <div className={s.shotTitle}>Subir fotos</div>
+                  <p className={s.muted}>Tomas las fotos con tu cámara y las subes una por una.</p>
+                </div>
+              </div>
+              <button className={cx(s.btn, s.sec)} type="button" onClick={() => setCaptura("lista")}>Subir fotos</button>
+            </article>
+            <p className={s.hint}>Si tu teléfono no da permiso para usar la cámara, se abre la subida normal.</p>
+          </main>
+        );
+
         return (
           <main className={s.screen}>
             <p className={s.muted}>Paso 4 de 4: fotos para reconocimiento.</p>
@@ -135,6 +182,11 @@ export default function Fotos() {
               <p>{texto}</p>
             </section>
             <div className={s.note}><b>Antes de empezar</b><ul><li>Luz de día, sin flash.</li><li>Una sola mascota en cada foto.</li><li>Fotos de este mes, no de cuando era cachorro.</li></ul></div>
+            {pendientes.length > 0 && (
+              <button className={cx(s.btn, s.sec)} type="button" onClick={() => setCaptura("escaneo")}>
+                {pendientes.length === obligatorias.length ? "Usar escaneo guiado" : "Escanear las que faltan"}
+              </button>
+            )}
             <h3 className={s.sectionH}>Obligatorias</h3>
             <div className={s.shots}>{TOMAS.filter((t) => t.tipo !== "marcas").map((t) => <TarjetaToma key={t.tipo} {...props(t, true)} />)}</div>
             <h3 className={s.sectionH}>Opcional</h3>

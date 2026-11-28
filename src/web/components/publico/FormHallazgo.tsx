@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { HallazgoRespuesta } from "@/lib/contratos";
 import { COLORES, MOTIVO_TXT } from "./formato";
+import Escaneo from "@/components/comun/Escaneo";
 import { SelectorUbigeo } from "@/components/comun/SelectorUbigeo";
 import type { Ubicacion } from "@/lib/ubigeo";
 import { guardarBusqueda, prepararFoto, type FotoPreparada } from "./foto";
@@ -22,6 +23,15 @@ export default function FormHallazgo() {
   const [contacto, setContacto] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [buscando, setBuscando] = useState(false);
+  const [escaneando, setEscaneando] = useState(false);
+
+  async function recibirEscaneo(archivo: File) {
+    setError(null);
+    setRevisando(true);
+    try { setFoto(await prepararFoto(archivo)); } catch (err) {
+      setError(err instanceof Error ? err.message : "No pudimos leer la foto.");
+    } finally { setRevisando(false); }
+  }
 
   async function elegir(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -78,13 +88,19 @@ export default function FormHallazgo() {
           <p className="hint">Puedes buscar igual, pero con otra foto los resultados suelen ser mejores.</p>
         </>
       ) : <span className="chip ok" style={{ alignSelf: "flex-start" }}>Foto lista</span>}
-      <label className="btn sec small" htmlFor="find-photo">Cambiar foto</label>
+      <div className="btn-row">
+        <button className="btn sec small" type="button" onClick={() => setEscaneando(true)}>Volver a escanear</button>
+        <label className="btn sec small" htmlFor="find-photo">Cambiar foto</label>
+      </div>
     </div>
   );
   else subida = (
-    <label className="drop" htmlFor="find-photo">
-      <IcCamara /><span>Tomar o subir una foto</span><span className="hint">Mejor si se ve la cara de frente. Máximo 8 MB.</span>
-    </label>
+    <>
+      <button className="drop" type="button" onClick={() => setEscaneando(true)}>
+        <IcCamara /><span>Escaneo guiado</span><span className="hint">El óvalo te ayuda a encuadrar la cara aunque se mueva. Es la foto que mejor encuentra.</span>
+      </button>
+      <label className="btn sec" htmlFor="find-photo">Subir una foto del teléfono</label>
+    </>
   );
 
   return (
@@ -119,6 +135,14 @@ export default function FormHallazgo() {
       {error && <p className="err" role="alert">{error}</p>}
       <div className="spacer" />
       <button className="btn" type="submit" disabled={buscando || revisando}>{buscando ? "Buscando parecidos…" : "Buscar parecidos"}</button>
+      {escaneando && (
+        <Escaneo
+          titulo="Escaneo de la mascota encontrada"
+          pasos={[{ clave: "hallazgo", titulo: "Cara de la mascota", ayuda: "Pon su cara dentro del óvalo, a un brazo de distancia. Que no salgan personas ni placas de autos." }]}
+          onToma={(_clave, archivo) => recibirEscaneo(archivo)}
+          onCerrar={() => setEscaneando(false)}
+        />
+      )}
     </form>
   );
 }

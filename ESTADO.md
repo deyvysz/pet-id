@@ -18,6 +18,7 @@ Piloto publicado y funcionando en https://piloto.petid.com.pe, con Supabase Clou
 - Aviso al propietario por correo (decisión 010).
 - Revisión independiente hecha: 6 fallas corregidas (migración 0008, middleware de sesión, ruta del certificado, QR con sesión, vista pública con un solo reporte, contacto con hallazgo inexistente).
 - Manual interno del piloto y manual del usuario con capturas de cada pantalla, este último publicado como página y exportado en PDF (19 de noviembre de 2026).
+- Escaneo guiado (28 de noviembre de 2026): `components/comun/Escaneo.tsx` abre la cámara dentro de la página, encuadra con un óvalo, recorre las tomas y dispara cuando la imagen deja de moverse. Se ofrece en la pantalla de fotos, con la subida de siempre como segunda opción y como respaldo si no hay permiso de cámara, y en el formulario de hallazgo. Entrega el mismo archivo que el input, así que el guardado, el worker y la comparación no cambian. Probado con una cámara simulada en el navegador; falta probarlo en un teléfono real y medir qué resolución entrega.
 
 ## Despliegue del piloto (decisión 013)
 
